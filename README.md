@@ -61,12 +61,13 @@ pnpm test
 pnpm test:watch
 ```
 
-15 tests covering:
+18 tests covering:
 
 - Data rendering for each card component (ratings, factor grades, quant ranking)
 - Color coding for ratings and grade badges
 - Premium/non-premium user logic and override behavior
 - Loading states (empty during /user fetch, skeletons before card data)
+- Error handling (single endpoint failure, /user failure fallback, all endpoints failing)
 
 ## Project Structure
 
@@ -77,6 +78,7 @@ src/
 │   └── queries.ts             # React Query hooks (useUser, useRatingsSummary, etc.)
 ├── components/
 │   ├── Card.tsx               # Reusable card wrapper
+│   ├── ErrorCard.tsx          # Error state card with matching dimensions
 │   ├── Skeleton.tsx           # Loading skeleton components
 │   ├── RatingsSummary.tsx     # SA Analysts, Wall Street, Quant ratings
 │   ├── FactorGrades.tsx       # Factor grades table with Now/3M/6M columns
@@ -104,6 +106,13 @@ src/
 - Premium users see: Ratings Summary + Factor Grades + Quant Ranking
 - Non-premium users see: Quant Ranking only
 - While `/user` is loading, nothing is rendered — we don't know yet whether to show 1 or 3 cards, so showing skeletons would cause layout shifts when the actual count is revealed
+
+### Error Handling
+
+- Failed API requests show an error card ("failed to load") matching the dimensions of the real card to prevent layout shifts
+- If `/user` fails, the app falls back to non-premium view (quant ranking only)
+- `useFactorGrades` uses `Promise.all` — if any of the 3 sub-requests fails, the entire query fails and shows an error card
+- React Query retries once before surfacing errors (`retry: 1`)
 
 ### API Normalization
 

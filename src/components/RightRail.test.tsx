@@ -107,4 +107,46 @@ describe("RightRail", () => {
     expect(screen.queryByText("Ratings Summary")).not.toBeInTheDocument();
     expect(screen.queryByText("Factor Grades")).not.toBeInTheDocument();
   });
+
+  it("shows error card when a single endpoint fails", async () => {
+    server.use(
+      http.get(`${BASE_URL}/quant-ranking`, () => {
+        return new HttpResponse(null, { status: 500 });
+      })
+    );
+
+    renderWithClient(<RightRail premiumOverride={true} />);
+
+    expect(await screen.findByText("Ratings Summary")).toBeInTheDocument();
+    expect(await screen.findByText("Factor Grades")).toBeInTheDocument();
+
+    const errorMessages = await screen.findAllByText("failed to load");
+    expect(errorMessages).toHaveLength(1);
+  });
+
+  it("falls back to non-premium when /user fails", async () => {
+    server.use(
+      http.get(`${BASE_URL}/user`, () => {
+        return new HttpResponse(null, { status: 500 });
+      })
+    );
+
+    renderWithClient(<RightRail />);
+
+    expect(await screen.findByText("Quant Ranking")).toBeInTheDocument();
+    expect(screen.queryByText("Ratings Summary")).not.toBeInTheDocument();
+    expect(screen.queryByText("Factor Grades")).not.toBeInTheDocument();
+  });
+
+  it("shows error cards when all endpoints fail", async () => {
+    server.use(
+      http.get(`${BASE_URL}/user`, () => new HttpResponse(null, { status: 500 })),
+      http.get(`${BASE_URL}/quant-ranking`, () => new HttpResponse(null, { status: 500 }))
+    );
+
+    renderWithClient(<RightRail />);
+
+    const errorMessages = await screen.findAllByText("failed to load");
+    expect(errorMessages).toHaveLength(1); // only quant ranking (non-premium fallback)
+  });
 });
